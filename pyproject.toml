@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "audiomux"
+version = "0.0.0"
+description = "One decoder-only model for many audio tasks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Kavya Gupta" }]
+dependencies = ["numpy>=1.24"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/audiomux"]
