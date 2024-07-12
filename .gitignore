@@ -9,6 +9,9 @@ dist/
 *.egg-info/
 .eggs/
 
+# uv lockfile (library: resolve fresh, don't pin downstreams)
+uv.lock
+
 # Virtual environments
 .venv/
 venv/
