@@ -1,5 +1,5 @@
 """audiomux: one decoder-only model for many audio tasks."""
 
-__version__ = "0.0.0"
+from audiomux._version import __version__
 
 __all__ = ["__version__"]
