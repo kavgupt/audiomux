@@ -20,6 +20,9 @@ dev = [
   "pytest-cov>=5",
 ]
 
+[project.scripts]
+audiomux = "audiomux.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/audiomux"]
 
