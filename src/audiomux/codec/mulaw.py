@@ -25,3 +25,12 @@ def mu_law_encode(x: Array, mu: int = DEFAULT_MU) -> Array:
     signal = np.clip(np.asarray(x, dtype=np.float64), -1.0, 1.0)
     out: Array = np.sign(signal) * np.log1p(m * np.abs(signal)) / np.log1p(m)
     return out
+
+
+def mu_law_decode(y: Array, mu: int = DEFAULT_MU) -> Array:
+    """Invert :func:`mu_law_encode`, mapping ``[-1, 1]`` back to a waveform."""
+    m = float(mu)
+    companded = np.asarray(y, dtype=np.float64)
+    magnitude = (np.power(1.0 + m, np.abs(companded)) - 1.0) / m
+    out: Array = np.sign(companded) * magnitude
+    return out
