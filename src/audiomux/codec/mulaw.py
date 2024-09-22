@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from audiomux._typing import Array
+from audiomux._typing import Array, IntArray
 
 DEFAULT_MU = 255
 
@@ -34,3 +34,17 @@ def mu_law_decode(y: Array, mu: int = DEFAULT_MU) -> Array:
     magnitude = (np.power(1.0 + m, np.abs(companded)) - 1.0) / m
     out: Array = np.sign(companded) * magnitude
     return out
+
+
+def quantize(x: Array, mu: int = DEFAULT_MU) -> IntArray:
+    """Companding + uniform quantization into integer codes in ``[0, mu]``."""
+    companded = mu_law_encode(x, mu)
+    scaled = (companded + 1.0) / 2.0 * mu
+    codes: IntArray = np.clip(np.round(scaled), 0, mu).astype(np.int64)
+    return codes
+
+
+def dequantize(codes: IntArray, mu: int = DEFAULT_MU) -> Array:
+    """Map integer codes back to an approximate waveform."""
+    companded = np.asarray(codes, dtype=np.float64) / mu * 2.0 - 1.0
+    return mu_law_decode(companded, mu)
