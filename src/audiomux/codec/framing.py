@@ -42,3 +42,25 @@ def overlap_add(frames: Array, hop_length: int, length: int | None = None) -> Ar
     if length is not None:
         reconstructed = reconstructed[:length]
     return reconstructed
+
+
+def hann_window(n: int, periodic: bool = True) -> Array:
+    """Return an ``n``-point Hann window.
+
+    ``periodic=True`` (the default) is the DFT-friendly variant used for
+    overlap-add analysis; ``periodic=False`` is the symmetric variant.
+    """
+    if n <= 0:
+        raise ValueError("window length must be positive")
+    if n == 1:
+        return np.ones(1, dtype=np.float64)
+    denom = float(n) if periodic else float(n - 1)
+    k = np.arange(n, dtype=np.float64)
+    window: Array = 0.5 - 0.5 * np.cos(2.0 * np.pi * k / denom)
+    return window
+
+
+def apply_window(frames: Array, window: Array) -> Array:
+    """Multiply every frame by ``window`` (broadcast over the frame axis)."""
+    windowed: Array = np.asarray(frames, dtype=np.float64) * window
+    return windowed
