@@ -1,0 +1,68 @@
+"""A k-means vector quantizer.
+
+This is the only trainable part of the codec. Frames of the companded signal
+are clustered; each cluster centroid becomes a codebook entry, and a frame is
+encoded as the index of its nearest centroid.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from audiomux._typing import Array, IntArray
+from audiomux.utils import make_rng
+
+
+class VectorQuantizer:
+    """Nearest-neighbour quantizer with a k-means-trained codebook."""
+
+    def __init__(self, num_codes: int, dim: int, seed: int | None = None) -> None:
+        if num_codes <= 0:
+            raise ValueError("num_codes must be positive")
+        if dim <= 0:
+            raise ValueError("dim must be positive")
+        self.num_codes = num_codes
+        self.dim = dim
+        self._rng = make_rng(seed)
+        self.codebook: Array = self._rng.standard_normal((num_codes, dim)) * 0.1
+
+    def _distances(self, data: Array) -> Array:
+        n = data.shape[0]
+        dists = np.zeros((n, self.num_codes), dtype=np.float64)
+        for c in range(self.num_codes):
+            diff = data - self.codebook[c]
+            dists[:, c] = np.sum(diff * diff, axis=1)
+        return dists
+
+    def encode(self, data: Array) -> IntArray:
+        """Return the nearest codebook index for every frame."""
+        indices: IntArray = np.argmin(self._distances(np.asarray(data, dtype=np.float64)), axis=1)
+        return indices.astype(np.int64)
+
+    def decode(self, indices: IntArray) -> Array:
+        """Map codebook indices back to their centroid vectors."""
+        out: Array = self.codebook[np.asarray(indices, dtype=np.int64)]
+        return out
+
+    def quantization_error(self, data: Array) -> float:
+        """Mean squared reconstruction error over all frames."""
+        matrix = np.asarray(data, dtype=np.float64)
+        recon = self.decode(self.encode(matrix))
+        return float(np.mean(np.sum((matrix - recon) ** 2, axis=1)))
+
+    def fit(self, data: Array, n_iter: int = 10) -> list[float]:
+        """Run Lloyd's algorithm and return the error after each iteration."""
+        matrix = np.asarray(data, dtype=np.float64)
+        n = matrix.shape[0]
+        perm = self._rng.permutation(n)
+        for c in range(self.num_codes):
+            self.codebook[c] = matrix[perm[c % n]]
+        history: list[float] = []
+        for _ in range(n_iter):
+            codes = self.encode(matrix)
+            for c in range(self.num_codes):
+                mask = codes == c
+                if bool(np.any(mask)):
+                    self.codebook[c] = matrix[mask].mean(axis=0)
+            history.append(self.quantization_error(matrix))
+        return history
