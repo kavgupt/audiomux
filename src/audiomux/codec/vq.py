@@ -27,11 +27,11 @@ class VectorQuantizer:
         self.codebook: Array = self._rng.standard_normal((num_codes, dim)) * 0.1
 
     def _distances(self, data: Array) -> Array:
-        n = data.shape[0]
-        dists = np.zeros((n, self.num_codes), dtype=np.float64)
-        for c in range(self.num_codes):
-            diff = data - self.codebook[c]
-            dists[:, c] = np.sum(diff * diff, axis=1)
+        # ||x - c||^2 = ||x||^2 - 2 x.c + ||c||^2, computed for all pairs at once.
+        x_sq = np.sum(data * data, axis=1, keepdims=True)
+        c_sq = np.sum(self.codebook * self.codebook, axis=1)
+        cross = data @ self.codebook.T
+        dists: Array = x_sq - 2.0 * cross + c_sq
         return dists
 
     def encode(self, data: Array) -> IntArray:
