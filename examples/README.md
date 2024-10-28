@@ -1,0 +1,14 @@
+# Examples
+
+Small, self-contained scripts. Each one runs on synthetic audio, so there is
+nothing to download.
+
+| Script | What it shows |
+| --- | --- |
+| `01_tokenize.py` | Fit the codec on a tone and measure reconstruction error |
+
+Run any of them from the repo root, e.g.:
+
+```bash
+python examples/01_tokenize.py
+```
