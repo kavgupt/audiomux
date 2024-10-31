@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from audiomux._typing import Array, IntArray
+from audiomux._typing import Array, ArrayLike, IntArray
 from audiomux.utils import make_rng
 
 
@@ -34,23 +34,24 @@ class VectorQuantizer:
         dists: Array = x_sq - 2.0 * cross + c_sq
         return dists
 
-    def encode(self, data: Array) -> IntArray:
+    def encode(self, data: ArrayLike) -> IntArray:
         """Return the nearest codebook index for every frame."""
-        indices: IntArray = np.argmin(self._distances(np.asarray(data, dtype=np.float64)), axis=1)
-        return indices.astype(np.int64)
+        matrix = np.asarray(data, dtype=np.float64)
+        indices: IntArray = np.argmin(self._distances(matrix), axis=1).astype(np.int64)
+        return indices
 
-    def decode(self, indices: IntArray) -> Array:
+    def decode(self, indices: ArrayLike) -> Array:
         """Map codebook indices back to their centroid vectors."""
         out: Array = self.codebook[np.asarray(indices, dtype=np.int64)]
         return out
 
-    def quantization_error(self, data: Array) -> float:
+    def quantization_error(self, data: ArrayLike) -> float:
         """Mean squared reconstruction error over all frames."""
         matrix = np.asarray(data, dtype=np.float64)
         recon = self.decode(self.encode(matrix))
         return float(np.mean(np.sum((matrix - recon) ** 2, axis=1)))
 
-    def fit(self, data: Array, n_iter: int = 10) -> list[float]:
+    def fit(self, data: ArrayLike, n_iter: int = 10) -> list[float]:
         """Run Lloyd's algorithm and return the error after each iteration."""
         matrix = np.asarray(data, dtype=np.float64)
         n = matrix.shape[0]

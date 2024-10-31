@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from audiomux._typing import Array, IntArray
+from audiomux._typing import Array, ArrayLike, IntArray
 from audiomux.codec.framing import frame_signal, overlap_add
 from audiomux.codec.mulaw import mu_law_decode, mu_law_encode
 from audiomux.codec.vq import VectorQuantizer
@@ -38,23 +38,23 @@ class AudioTokenizer:
     def vocab_size(self) -> int:
         return self.num_codes
 
-    def _frames(self, waveform: Array) -> Array:
+    def _frames(self, waveform: ArrayLike) -> Array:
         companded = mu_law_encode(waveform, self.mu)
         return frame_signal(companded, self.frame_length, self.hop_length)
 
-    def fit(self, waveform: Array, n_iter: int = 10) -> AudioTokenizer:
+    def fit(self, waveform: ArrayLike, n_iter: int = 10) -> AudioTokenizer:
         """Fit the VQ codebook on the frames of ``waveform``."""
         self._vq.fit(self._frames(waveform), n_iter=n_iter)
         self._fitted = True
         return self
 
-    def encode(self, waveform: Array) -> IntArray:
+    def encode(self, waveform: ArrayLike) -> IntArray:
         """Encode a waveform into a 1-D array of token ids."""
         if not self._fitted:
             raise RuntimeError("tokenizer must be fit() before encode()")
         return self._vq.encode(self._frames(waveform))
 
-    def decode(self, tokens: IntArray, length: int | None = None) -> Array:
+    def decode(self, tokens: ArrayLike, length: int | None = None) -> Array:
         """Reconstruct a waveform from token ids."""
         frames = self._vq.decode(np.asarray(tokens, dtype=np.int64))
         companded = overlap_add(frames, self.hop_length, length=length)

@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from audiomux._typing import Array, IntArray
+from audiomux._typing import Array, ArrayLike, IntArray
 
 DEFAULT_MU = 255
 
 
-def mu_law_encode(x: Array, mu: int = DEFAULT_MU) -> Array:
+def mu_law_encode(x: ArrayLike, mu: int = DEFAULT_MU) -> Array:
     """Compress a waveform in ``[-1, 1]`` through the mu-law curve.
 
     The output stays in ``[-1, 1]`` but with the amplitude axis warped so that
@@ -27,7 +27,7 @@ def mu_law_encode(x: Array, mu: int = DEFAULT_MU) -> Array:
     return out
 
 
-def mu_law_decode(y: Array, mu: int = DEFAULT_MU) -> Array:
+def mu_law_decode(y: ArrayLike, mu: int = DEFAULT_MU) -> Array:
     """Invert :func:`mu_law_encode`, mapping ``[-1, 1]`` back to a waveform."""
     m = float(mu)
     companded = np.asarray(y, dtype=np.float64)
@@ -36,7 +36,7 @@ def mu_law_decode(y: Array, mu: int = DEFAULT_MU) -> Array:
     return out
 
 
-def quantize(x: Array, mu: int = DEFAULT_MU) -> IntArray:
+def quantize(x: ArrayLike, mu: int = DEFAULT_MU) -> IntArray:
     """Companding + uniform quantization into integer codes in ``[0, mu]``."""
     companded = mu_law_encode(x, mu)
     scaled = (companded + 1.0) / 2.0 * mu
@@ -44,7 +44,7 @@ def quantize(x: Array, mu: int = DEFAULT_MU) -> IntArray:
     return codes
 
 
-def dequantize(codes: IntArray, mu: int = DEFAULT_MU) -> Array:
+def dequantize(codes: ArrayLike, mu: int = DEFAULT_MU) -> Array:
     """Map integer codes back to an approximate waveform."""
     companded = np.asarray(codes, dtype=np.float64) / mu * 2.0 - 1.0
     return mu_law_decode(companded, mu)

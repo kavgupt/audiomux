@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from audiomux._typing import Array
+from audiomux._typing import Array, ArrayLike
 
 
-def frame_signal(x: Array, frame_length: int, hop_length: int) -> Array:
+def frame_signal(x: ArrayLike, frame_length: int, hop_length: int) -> Array:
     """Slice ``x`` into overlapping frames of ``frame_length`` samples.
 
     The tail is zero-padded so the frames tile the (padded) signal exactly.
@@ -15,10 +15,7 @@ def frame_signal(x: Array, frame_length: int, hop_length: int) -> Array:
     """
     signal = np.asarray(x, dtype=np.float64)
     n = int(signal.shape[0])
-    if n <= frame_length:
-        num_frames = 1
-    else:
-        num_frames = 1 + int(np.ceil((n - frame_length) / hop_length))
+    num_frames = 1 if n <= frame_length else 1 + int(np.ceil((n - frame_length) / hop_length))
     padded_len = frame_length + (num_frames - 1) * hop_length
     padded = np.pad(signal, (0, padded_len - n))
     frames: Array = np.stack(
@@ -60,7 +57,7 @@ def hann_window(n: int, periodic: bool = True) -> Array:
     return window
 
 
-def apply_window(frames: Array, window: Array) -> Array:
+def apply_window(frames: ArrayLike, window: Array) -> Array:
     """Multiply every frame by ``window`` (broadcast over the frame axis)."""
     windowed: Array = np.asarray(frames, dtype=np.float64) * window
     return windowed
