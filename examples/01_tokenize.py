@@ -1,6 +1,6 @@
 """Fit a tokenizer on a tone and report reconstruction error.
 
-    python examples/01_tokenize.py
+Run it with ``python examples/01_tokenize.py``.
 """
 
 from __future__ import annotations
