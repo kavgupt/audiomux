@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import numpy as np
 
 from audiomux.codec.vq import VectorQuantizer
@@ -29,5 +31,5 @@ def test_fit_error_is_non_increasing() -> None:
     data = rng.standard_normal((60, 3))
     vq = VectorQuantizer(num_codes=6, dim=3, seed=4)
     history = vq.fit(data, n_iter=10)
-    for earlier, later in zip(history, history[1:]):
+    for earlier, later in pairwise(history):
         assert later <= earlier + 1e-9
