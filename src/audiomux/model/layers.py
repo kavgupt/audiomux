@@ -80,3 +80,39 @@ class Linear(Module):
             self.grads["b"] += flat_d.sum(axis=0)
         dx: Array = dout @ self.params["W"].T
         return dx
+
+
+class LayerNorm(Module):
+    """Layer normalization over the last axis."""
+
+    def __init__(self, dim: int, eps: float = 1e-5) -> None:
+        super().__init__()
+        self.eps = eps
+        self.params["gamma"] = np.ones(dim, dtype=np.float64)
+        self.grads["gamma"] = np.zeros(dim, dtype=np.float64)
+        self.params["beta"] = np.zeros(dim, dtype=np.float64)
+        self.grads["beta"] = np.zeros(dim, dtype=np.float64)
+        self._cache: tuple[Array, Array] | None = None
+
+    def forward(self, x: Array) -> Array:
+        centered = x - x.mean(axis=-1, keepdims=True)
+        variance = np.mean(centered**2, axis=-1, keepdims=True)
+        std = np.sqrt(variance + self.eps)
+        normed = centered / std
+        self._cache = (normed, std)
+        out: Array = self.params["gamma"] * normed + self.params["beta"]
+        return out
+
+    def backward(self, dout: Array) -> Array:
+        if self._cache is None:
+            raise RuntimeError("backward called before forward")
+        normed, std = self._cache
+        flat_d = dout.reshape(-1, dout.shape[-1])
+        flat_n = normed.reshape(-1, normed.shape[-1])
+        self.grads["gamma"] += np.sum(flat_d * flat_n, axis=0)
+        self.grads["beta"] += np.sum(flat_d, axis=0)
+        d_normed = dout * self.params["gamma"]
+        mean_d = d_normed.mean(axis=-1, keepdims=True)
+        mean_dn = (d_normed * normed).mean(axis=-1, keepdims=True)
+        dx: Array = (d_normed - mean_d - normed * mean_dn) / std
+        return dx
