@@ -116,3 +116,29 @@ class LayerNorm(Module):
         mean_dn = (d_normed * normed).mean(axis=-1, keepdims=True)
         dx: Array = (d_normed - mean_d - normed * mean_dn) / std
         return dx
+
+
+class Embedding(Module):
+    """A lookup table mapping integer ids to dense vectors."""
+
+    def __init__(
+        self,
+        num_embeddings: int,
+        dim: int,
+        rng: np.random.Generator,
+        scale: float = 0.02,
+    ) -> None:
+        super().__init__()
+        self.params["weight"] = rng.standard_normal((num_embeddings, dim)) * scale
+        self.grads["weight"] = np.zeros((num_embeddings, dim), dtype=np.float64)
+        self._idx: IntArray | None = None
+
+    def forward(self, idx: IntArray) -> Array:
+        self._idx = np.asarray(idx, dtype=np.int64)
+        out: Array = self.params["weight"][self._idx]
+        return out
+
+    def backward(self, dout: Array) -> None:
+        if self._idx is None:
+            raise RuntimeError("backward called before forward")
+        np.add.at(self.grads["weight"], self._idx, dout)
