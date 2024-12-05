@@ -64,4 +64,23 @@ class CausalSelfAttention(Module):
         return out
 
     def backward(self, dout: Array) -> Array:
-        raise NotImplementedError("attention backward lands in the next commit")
+        if self._cache is None:
+            raise RuntimeError("backward called before forward")
+        qh, kh, vh, attn, scale = self._cache
+        d_merged = self.proj.backward(dout)
+        d_context = self._split_heads(d_merged)
+        # context = attn @ vh
+        d_attn = np.matmul(d_context, vh.transpose(0, 2, 1))
+        d_vh = np.matmul(attn.transpose(0, 2, 1), d_context)
+        # attn = softmax(scores): jacobian-vector product over the last axis.
+        d_scores = attn * (d_attn - np.sum(d_attn * attn, axis=-1, keepdims=True))
+        # masked entries have attn == 0, so their d_scores is already 0.
+        d_pre = d_scores * scale
+        d_qh = np.matmul(d_pre, kh)
+        d_kh = np.matmul(d_pre.transpose(0, 2, 1), qh)
+        d_qkv = np.concatenate(
+            [self._merge_heads(d_qh), self._merge_heads(d_kh), self._merge_heads(d_vh)],
+            axis=-1,
+        )
+        dx: Array = self.qkv.backward(d_qkv)
+        return dx
