@@ -88,4 +88,11 @@ class TransformerDecoder(Module):
         return logits
 
     def backward(self, d_logits: Array) -> None:
-        raise NotImplementedError("decoder backward lands in the next commit")
+        dx = self.head.backward(d_logits)
+        dx = self.ln_f.backward(dx)
+        for block in reversed(self.blocks):
+            dx = block.backward(dx)
+        # The residual stream is the sum of the two embeddings, so the same
+        # upstream gradient flows into both.
+        self.tok_emb.backward(dx)
+        self.pos_emb.backward(dx)
