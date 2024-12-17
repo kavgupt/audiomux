@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from audiomux._typing import Array, ArrayLike
+from audiomux._typing import Array, ArrayLike, IntArray
 
 _GELU_C = math.sqrt(2.0 / math.pi)
 
@@ -47,3 +47,24 @@ def gelu_grad(x: ArrayLike) -> Array:
     sech2 = 1.0 - tanh_inner**2
     out: Array = 0.5 * (1.0 + tanh_inner) + 0.5 * a * sech2 * d_inner
     return out
+
+
+def cross_entropy(logits: Array, targets: IntArray) -> tuple[float, Array]:
+    """Mean token-level cross-entropy and its gradient w.r.t. the logits.
+
+    Args:
+        logits: ``(seq_len, vocab)`` unnormalised scores.
+        targets: ``(seq_len,)`` integer class ids.
+
+    Returns:
+        A ``(loss, d_logits)`` pair, where ``d_logits`` has the same shape as
+        ``logits`` and is already averaged over the sequence.
+    """
+    seq_len = logits.shape[0]
+    rows = np.arange(seq_len)
+    log_probs = log_softmax(logits, axis=-1)
+    loss = float(-np.mean(log_probs[rows, targets]))
+    d_logits: Array = np.exp(log_probs)
+    d_logits[rows, targets] -= 1.0
+    d_logits /= seq_len
+    return loss, d_logits
