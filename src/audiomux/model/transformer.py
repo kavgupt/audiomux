@@ -96,3 +96,18 @@ class TransformerDecoder(Module):
         # upstream gradient flows into both.
         self.tok_emb.backward(dx)
         self.pos_emb.backward(dx)
+
+    def num_parameters(self) -> int:
+        """Total number of scalar parameters in the model."""
+        return int(sum(param.size for _, param, _ in self.named_parameters()))
+
+    def state_dict(self) -> dict[str, Array]:
+        """Return a name -> array snapshot of all parameters."""
+        return {name: param.copy() for name, param, _ in self.named_parameters()}
+
+    def load_state_dict(self, state: dict[str, Array]) -> None:
+        """Copy parameters from ``state`` into this model in place."""
+        for name, param, _ in self.named_parameters():
+            if name not in state:
+                raise KeyError(f"missing parameter {name!r} in state dict")
+            param[...] = state[name]
