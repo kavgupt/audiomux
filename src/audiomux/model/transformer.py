@@ -68,9 +68,13 @@ class TransformerDecoder(Module):
         self.config = config
         self.tok_emb = self.register("tok_emb", Embedding(config.vocab_size, config.d_model, rng))
         self.pos_emb = self.register("pos_emb", Embedding(config.max_seq_len, config.d_model, rng))
-        self.blocks = [self.register(f"block{i}", Block(config, rng)) for i in range(config.n_layer)]
+        self.blocks = [
+            self.register(f"block{i}", Block(config, rng)) for i in range(config.n_layer)
+        ]
         self.ln_f = self.register("ln_f", LayerNorm(config.d_model))
-        self.head = self.register("head", Linear(config.d_model, config.vocab_size, rng, bias=False))
+        self.head = self.register(
+            "head", Linear(config.d_model, config.vocab_size, rng, bias=False)
+        )
         self._positions: IntArray | None = None
 
     def forward(self, idx: IntArray) -> Array:
