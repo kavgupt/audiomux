@@ -90,3 +90,16 @@ class MultiTaskModel:
             seq.append(self._sample_next(seq, rng, temperature, top_k))
         generated = np.asarray(seq[prefix_len:], dtype=np.int64)
         return self.tokenizer.decode(self.registry.to_audio_codes(generated))
+
+    def enhance(
+        self,
+        noisy: Array,
+        rng: np.random.Generator | None = None,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+    ) -> Array:
+        """Denoise ``noisy`` by conditioning the shared model on the enhance task."""
+        num_tokens = int(self.tokenizer.encode(noisy).shape[0])
+        return self.generate(
+            "enhance", num_tokens, prompt=noisy, rng=rng, temperature=temperature, top_k=top_k
+        )
