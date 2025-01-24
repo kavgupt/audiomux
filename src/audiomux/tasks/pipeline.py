@@ -103,3 +103,16 @@ class MultiTaskModel:
         return self.generate(
             "enhance", num_tokens, prompt=noisy, rng=rng, temperature=temperature, top_k=top_k
         )
+
+    def separate(
+        self,
+        mixture: Array,
+        rng: np.random.Generator | None = None,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+    ) -> Array:
+        """Pull one source out of ``mixture`` via the separate task."""
+        num_tokens = int(self.tokenizer.encode(mixture).shape[0])
+        return self.generate(
+            "separate", num_tokens, prompt=mixture, rng=rng, temperature=temperature, top_k=top_k
+        )
