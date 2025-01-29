@@ -6,6 +6,7 @@ nothing to download.
 | Script | What it shows |
 | --- | --- |
 | `01_tokenize.py` | Fit the codec on a tone and measure reconstruction error |
+| `02_generate.py` | Autoregressive generation with task conditioning |
 
 Run any of them from the repo root, e.g.:
 
