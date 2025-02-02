@@ -7,6 +7,9 @@ from collections.abc import Iterator, Sequence
 import numpy as np
 
 from audiomux._typing import IntArray
+from audiomux.model.functional import cross_entropy
+from audiomux.model.transformer import TransformerDecoder
+from audiomux.optim import Adam
 from audiomux.utils import make_rng
 
 
@@ -27,3 +30,34 @@ def iter_minibatches(
     for start in range(0, len(order), batch_size):
         chunk = order[start : start + batch_size]
         yield [sequences[int(i)] for i in chunk]
+
+
+def train(
+    model: TransformerDecoder,
+    sequences: Sequence[IntArray],
+    epochs: int = 5,
+    lr: float = 1e-2,
+    batch_size: int = 8,
+    rng: np.random.Generator | None = None,
+) -> list[float]:
+    """Train ``model`` with next-token prediction and return per-epoch loss."""
+    rng = rng or make_rng()
+    optimizer = Adam(model.named_parameters(), lr=lr)
+    history: list[float] = []
+    for _ in range(epochs):
+        total_loss = 0.0
+        seen = 0
+        for batch in iter_minibatches(sequences, batch_size, rng):
+            model.zero_grad()
+            for seq in batch:
+                logits = model.forward(seq[:-1])
+                loss, d_logits = cross_entropy(logits, seq[1:])
+                model.backward(d_logits)
+                total_loss += loss
+                seen += 1
+            inv_batch = 1.0 / len(batch)
+            for _, _, grad in model.named_parameters():
+                grad *= inv_batch
+            optimizer.step()
+        history.append(total_loss / seen)
+    return history
