@@ -61,3 +61,12 @@ def train(
             optimizer.step()
         history.append(total_loss / seen)
     return history
+
+
+def evaluate(model: TransformerDecoder, sequences: Sequence[IntArray]) -> float:
+    """Return the mean next-token cross-entropy over ``sequences``."""
+    total = 0.0
+    for seq in sequences:
+        loss, _ = cross_entropy(model.forward(seq[:-1]), seq[1:])
+        total += loss
+    return total / len(sequences)
