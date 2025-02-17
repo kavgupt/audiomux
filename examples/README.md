@@ -7,6 +7,7 @@ nothing to download.
 | --- | --- |
 | `01_tokenize.py` | Fit the codec on a tone and measure reconstruction error |
 | `02_generate.py` | Autoregressive generation with task conditioning |
+| `03_multitask.py` | Generate, enhance and separate through one shared model |
 
 Run any of them from the repo root, e.g.:
 
