@@ -36,20 +36,38 @@ def top_k_filter(logits: Array, k: int) -> Array:
     return out
 
 
+def top_p_filter(logits: Array, p: float) -> Array:
+    """Nucleus filter: keep the smallest set of tokens with cumulative mass >= p."""
+    if not 0.0 < p < 1.0:
+        return logits
+    order = np.argsort(logits)[::-1]
+    ordered = logits[order]
+    cumulative = np.cumsum(softmax(ordered))
+    keep = cumulative <= p
+    keep[0] = True  # always keep the most likely token
+    filtered: Array = np.full_like(logits, -np.inf)
+    filtered[order[keep]] = ordered[keep]
+    return filtered
+
+
 def sample(
     logits: Array,
     rng: np.random.Generator,
     temperature: float = 1.0,
     top_k: int | None = None,
+    top_p: float | None = None,
 ) -> int:
     """Sample a token id from ``logits``.
 
-    ``temperature <= 0`` falls back to greedy decoding.
+    ``temperature <= 0`` falls back to greedy decoding. ``top_k`` and ``top_p``
+    optionally restrict the candidate set before sampling.
     """
     if temperature <= 0.0:
         return greedy(logits)
     scaled = apply_temperature(logits, temperature)
     if top_k is not None:
         scaled = top_k_filter(scaled, top_k)
+    if top_p is not None:
+        scaled = top_p_filter(scaled, top_p)
     probs = softmax(scaled)
     return int(rng.choice(probs.shape[-1], p=probs))
