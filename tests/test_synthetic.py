@@ -27,7 +27,9 @@ def test_white_noise_is_seeded() -> None:
 
 def test_task_dataset_structure() -> None:
     rng = make_rng(0)
-    tokenizer = AudioTokenizer(frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0)
+    tokenizer = AudioTokenizer(
+        frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0
+    )
     tokenizer.fit(sine_wave(8.0, duration=0.2, sample_rate=8000), n_iter=5)
     registry = TaskRegistry()
     data = make_task_dataset("generate", tokenizer, registry, rng, num_sequences=6, duration=0.05)

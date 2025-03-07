@@ -9,13 +9,17 @@ from audiomux.utils import make_rng
 
 
 def _setup() -> tuple[MultiTaskModel, list[np.ndarray]]:
-    tokenizer = AudioTokenizer(frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0)
+    tokenizer = AudioTokenizer(
+        frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0
+    )
     tokenizer.fit(sine_wave(8.0, 0.2, 8000), n_iter=5)
     registry = TaskRegistry()
     model = MultiTaskModel.build(
         tokenizer, registry, make_rng(0), n_layer=1, n_head=2, d_model=16, d_ff=32, max_seq_len=64
     )
-    data = make_task_dataset("generate", tokenizer, registry, make_rng(1), num_sequences=16, duration=0.05)
+    data = make_task_dataset(
+        "generate", tokenizer, registry, make_rng(1), num_sequences=16, duration=0.05
+    )
     return model, data
 
 
