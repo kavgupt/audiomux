@@ -59,3 +59,13 @@ class AudioTokenizer:
         frames = self._vq.decode(np.asarray(tokens, dtype=np.int64))
         companded = overlap_add(frames, self.hop_length, length=length)
         return mu_law_decode(companded, self.mu)
+
+    @property
+    def codebook(self) -> Array:
+        """The current VQ codebook (num_codes x frame_length)."""
+        return self._vq.codebook
+
+    def load_codebook(self, codebook: ArrayLike) -> None:
+        """Install a pre-trained codebook, marking the tokenizer as fitted."""
+        self._vq.codebook = np.asarray(codebook, dtype=np.float64)
+        self._fitted = True

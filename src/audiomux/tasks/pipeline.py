@@ -7,6 +7,10 @@ token (and any conditioning audio) changes.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from typing import Any
+
 import numpy as np
 
 from audiomux._typing import Array
@@ -29,9 +33,7 @@ class MultiTaskModel:
     ) -> None:
         expected_vocab = registry.vocab_size(tokenizer.num_codes)
         if model.config.vocab_size != expected_vocab:
-            raise ValueError(
-                f"model vocab {model.config.vocab_size} != expected {expected_vocab}"
-            )
+            raise ValueError(f"model vocab {model.config.vocab_size} != expected {expected_vocab}")
         self.tokenizer = tokenizer
         self.model = model
         self.registry = registry
@@ -116,3 +118,46 @@ class MultiTaskModel:
         return self.generate(
             "separate", num_tokens, prompt=mixture, rng=rng, temperature=temperature, top_k=top_k
         )
+
+    def save(self, path: str | Path) -> None:
+        """Serialize the tokenizer codebook, model weights and task list."""
+        meta = {
+            "tokenizer": {
+                "frame_length": self.tokenizer.frame_length,
+                "hop_length": self.tokenizer.hop_length,
+                "num_codes": self.tokenizer.num_codes,
+                "mu": self.tokenizer.mu,
+                "sample_rate": self.tokenizer.sample_rate,
+            },
+            "model": {
+                "vocab_size": self.model.config.vocab_size,
+                "n_layer": self.model.config.n_layer,
+                "n_head": self.model.config.n_head,
+                "d_model": self.model.config.d_model,
+                "d_ff": self.model.config.d_ff,
+                "max_seq_len": self.model.config.max_seq_len,
+            },
+            "tasks": list(self.registry.names()),
+        }
+        payload = {f"model.{name}": param for name, param, _ in self.model.named_parameters()}
+        payload["tokenizer.codebook"] = self.tokenizer.codebook
+        # dict[str, Any] because np.savez mixes ndarray values with the bool
+        # `allow_pickle` keyword, which trips **-unpacking under mypy.
+        arrays: dict[str, Any] = dict(payload)
+        arrays["meta"] = np.array(json.dumps(meta))
+        np.savez(str(path), **arrays)
+
+    @classmethod
+    def load(cls, path: str | Path) -> MultiTaskModel:
+        """Reconstruct a pipeline previously written by :meth:`save`."""
+        data = np.load(str(path))
+        meta = json.loads(str(data["meta"]))
+        tokenizer = AudioTokenizer(**meta["tokenizer"], seed=0)
+        tokenizer.load_codebook(data["tokenizer.codebook"])
+        registry = TaskRegistry(meta["tasks"])
+        model = TransformerDecoder(ModelConfig(**meta["model"]), make_rng(0))
+        prefix = "model."
+        model.load_state_dict(
+            {key[len(prefix) :]: data[key] for key in data.files if key.startswith(prefix)}
+        )
+        return cls(tokenizer, model, registry)
