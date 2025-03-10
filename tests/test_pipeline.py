@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -11,7 +13,9 @@ from audiomux.utils import make_rng
 
 
 def _pipeline() -> MultiTaskModel:
-    tokenizer = AudioTokenizer(frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0)
+    tokenizer = AudioTokenizer(
+        frame_length=32, hop_length=16, num_codes=16, sample_rate=8000, seed=0
+    )
     tokenizer.fit(sine_wave(8.0, duration=0.2, sample_rate=8000), n_iter=5)
     return MultiTaskModel.build(
         tokenizer,
@@ -59,3 +63,14 @@ def test_generation_is_deterministic_with_seed() -> None:
     first = model.generate("generate", 6, rng=make_rng(7))
     second = model.generate("generate", 6, rng=make_rng(7))
     assert np.array_equal(first, second)
+
+
+def test_save_load_roundtrip(tmp_path: Path) -> None:
+    model = _pipeline()
+    original = model.generate("generate", 6, rng=make_rng(9))
+    path = tmp_path / "model.npz"
+    model.save(path)
+
+    restored = MultiTaskModel.load(path)
+    replayed = restored.generate("generate", 6, rng=make_rng(9))
+    assert np.allclose(original, replayed)
