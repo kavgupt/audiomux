@@ -13,8 +13,14 @@ def frame_signal(x: ArrayLike, frame_length: int, hop_length: int) -> Array:
     The tail is zero-padded so the frames tile the (padded) signal exactly.
     Returns an array of shape ``(num_frames, frame_length)``.
     """
+    if frame_length <= 0 or hop_length <= 0:
+        raise ValueError("frame_length and hop_length must be positive")
     signal = np.asarray(x, dtype=np.float64)
+    if signal.ndim != 1:
+        raise ValueError("frame_signal expects a 1-D signal")
     n = int(signal.shape[0])
+    if n == 0:
+        raise ValueError("cannot frame an empty signal")
     num_frames = 1 if n <= frame_length else 1 + int(np.ceil((n - frame_length) / hop_length))
     padded_len = frame_length + (num_frames - 1) * hop_length
     padded = np.pad(signal, (0, padded_len - n))

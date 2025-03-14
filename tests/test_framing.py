@@ -1,7 +1,20 @@
 import numpy as np
+import pytest
 
 from audiomux.codec.framing import apply_window, frame_signal, hann_window, overlap_add
 from audiomux.utils import make_rng
+
+
+def test_frame_signal_rejects_bad_lengths() -> None:
+    with pytest.raises(ValueError):
+        frame_signal(np.zeros(10), 0, 5)
+    with pytest.raises(ValueError):
+        frame_signal(np.zeros(10), 4, 0)
+
+
+def test_frame_signal_rejects_empty() -> None:
+    with pytest.raises(ValueError):
+        frame_signal(np.zeros(0), 4, 2)
 
 
 def test_frame_shape() -> None:
