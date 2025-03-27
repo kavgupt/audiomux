@@ -93,6 +93,19 @@ class MultiTaskModel:
         generated = np.asarray(seq[prefix_len:], dtype=np.int64)
         return self.tokenizer.decode(self.registry.to_audio_codes(generated))
 
+    def _run_conditioned(
+        self,
+        task: str,
+        source: Array,
+        rng: np.random.Generator | None,
+        temperature: float,
+        top_k: int | None,
+    ) -> Array:
+        num_tokens = int(self.tokenizer.encode(source).shape[0])
+        return self.generate(
+            task, num_tokens, prompt=source, rng=rng, temperature=temperature, top_k=top_k
+        )
+
     def enhance(
         self,
         noisy: Array,
@@ -101,10 +114,7 @@ class MultiTaskModel:
         top_k: int | None = None,
     ) -> Array:
         """Denoise ``noisy`` by conditioning the shared model on the enhance task."""
-        num_tokens = int(self.tokenizer.encode(noisy).shape[0])
-        return self.generate(
-            "enhance", num_tokens, prompt=noisy, rng=rng, temperature=temperature, top_k=top_k
-        )
+        return self._run_conditioned("enhance", noisy, rng, temperature, top_k)
 
     def separate(
         self,
@@ -114,10 +124,7 @@ class MultiTaskModel:
         top_k: int | None = None,
     ) -> Array:
         """Pull one source out of ``mixture`` via the separate task."""
-        num_tokens = int(self.tokenizer.encode(mixture).shape[0])
-        return self.generate(
-            "separate", num_tokens, prompt=mixture, rng=rng, temperature=temperature, top_k=top_k
-        )
+        return self._run_conditioned("separate", mixture, rng, temperature, top_k)
 
     def save(self, path: str | Path) -> None:
         """Serialize the tokenizer codebook, model weights and task list."""
