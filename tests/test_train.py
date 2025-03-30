@@ -4,7 +4,7 @@ from audiomux.codec.tokenizer import AudioTokenizer
 from audiomux.data.synthetic import make_task_dataset, sine_wave
 from audiomux.tasks.pipeline import MultiTaskModel
 from audiomux.tasks.registry import TaskRegistry
-from audiomux.train.loop import evaluate, iter_minibatches, train
+from audiomux.train.loop import clip_grad_norm, evaluate, iter_minibatches, train
 from audiomux.utils import make_rng
 
 
@@ -41,3 +41,14 @@ def test_iter_minibatches_covers_all_sequences() -> None:
     sequences = [np.array([i, i + 1], dtype=np.int64) for i in range(10)]
     batches = list(iter_minibatches(sequences, 3, make_rng(0)))
     assert sum(len(batch) for batch in batches) == 10
+
+
+def test_clip_grad_norm_caps_the_norm() -> None:
+    model, _ = _setup()
+    model.model.zero_grad()
+    for _, _, grad in model.model.named_parameters():
+        grad += 100.0
+    pre_norm = clip_grad_norm(model.model, 1.0)
+    assert pre_norm > 1.0
+    post_sq = sum(float(np.sum(grad * grad)) for _, _, grad in model.model.named_parameters())
+    assert np.sqrt(post_sq) <= 1.0 + 1e-3

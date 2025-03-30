@@ -32,6 +32,22 @@ def iter_minibatches(
         yield [sequences[int(i)] for i in chunk]
 
 
+def clip_grad_norm(model: TransformerDecoder, max_norm: float) -> float:
+    """Rescale gradients in place so their global L2 norm is at most ``max_norm``.
+
+    Returns the pre-clip norm.
+    """
+    total_sq = 0.0
+    for _, _, grad in model.named_parameters():
+        total_sq += float(np.sum(grad * grad))
+    norm = float(np.sqrt(total_sq))
+    if norm > max_norm:
+        scale = max_norm / (norm + 1e-6)
+        for _, _, grad in model.named_parameters():
+            grad *= scale
+    return norm
+
+
 def train(
     model: TransformerDecoder,
     sequences: Sequence[IntArray],
@@ -39,6 +55,7 @@ def train(
     lr: float = 1e-2,
     batch_size: int = 8,
     rng: np.random.Generator | None = None,
+    grad_clip: float | None = 1.0,
 ) -> list[float]:
     """Train ``model`` with next-token prediction and return per-epoch loss."""
     rng = rng or make_rng()
@@ -58,6 +75,8 @@ def train(
             inv_batch = 1.0 / len(batch)
             for _, _, grad in model.named_parameters():
                 grad *= inv_batch
+            if grad_clip is not None:
+                clip_grad_norm(model, grad_clip)
             optimizer.step()
         history.append(total_loss / seen)
     return history
