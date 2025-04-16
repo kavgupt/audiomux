@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 
-from audiomux.io.wav import read_wav, write_wav
+from audiomux.audioio.wav import read_wav, write_wav
 from audiomux.utils import make_rng
 
 
