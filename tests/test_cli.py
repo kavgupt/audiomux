@@ -28,3 +28,7 @@ def test_parser_builds() -> None:
     args = parser.parse_args(["tokenize", "--codes", "8"])
     assert args.command == "tokenize"
     assert args.codes == 8
+
+
+def test_missing_command_returns_nonzero(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 2
