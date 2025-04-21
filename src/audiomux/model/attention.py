@@ -8,7 +8,7 @@ pass a plain 2-D affair that is easy to gradient-check.
 from __future__ import annotations
 
 import math
-from functools import lru_cache
+from functools import cache
 
 import numpy as np
 
@@ -17,7 +17,7 @@ from audiomux.model.functional import softmax
 from audiomux.model.layers import Linear, Module
 
 
-@lru_cache(maxsize=None)
+@cache
 def _causal_bias(seq_len: int) -> Array:
     mask = np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)
     bias: Array = np.where(mask, -np.inf, 0.0)
