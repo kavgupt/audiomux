@@ -72,6 +72,18 @@ unified, task-conditioned audio model easy to read and reproduce. The shipped
 demos train on toy synthetic signals, so the audio quality is not the point —
 the plumbing, the maths and the reproducibility are.
 
+## Development
+
+```bash
+uv sync --extra dev
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run pytest
+```
+
+Every layer's backward pass is checked against finite differences, so the test
+suite doubles as the correctness proof. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
