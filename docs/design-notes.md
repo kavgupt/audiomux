@@ -41,3 +41,20 @@ differences. If a backward pass is wrong, a test goes red.
   shared, task-conditioned objective learns — not to reach state of the art.
 - Everything is `float64` and single-sequence; this is for clarity and gradient
   checking, not throughput.
+
+## Token layout
+
+The model vocabulary is partitioned so that task markers and audio tokens never
+collide:
+
+```
+id 0                      -> task "generate"
+id 1                      -> task "enhance"
+id 2                      -> task "separate"
+id 3 .. 3 + num_codes - 1 -> audio codes (VQ indices shifted by audio_offset)
+```
+
+`audio_offset` equals the number of tasks, and `TaskRegistry.to_model_tokens` /
+`to_audio_codes` move codec indices in and out of this range. During generation
+the first `audio_offset` logits are forced to `-inf`, so the model can never
+emit a task marker as if it were audio.
